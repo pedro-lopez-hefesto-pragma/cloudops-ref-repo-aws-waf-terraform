@@ -93,6 +93,24 @@ module "waf" {
 }
 ```
 
+## New options (v1.1.0 - backward compatible)
+
+All new inputs are optional and default to the previous behaviour, so configurations written for v1.0.x produce no plan diff.
+
+| Option | Where | Purpose |
+|---|---|---|
+| `count = true` | rule | Rule only counts (no block/allow). On managed groups it leaves the group in Count. |
+| `forwarded_ip_config` | `ip_set`, `rate_based_statement` | Evaluate the client IP from a header (e.g. `X-Forwarded-For`) when a proxy sits in front. |
+| `scope_down_uri_starts_with` | `rate_based_statement` | Rate-limit only requests whose path starts with any of the prefixes (e.g. `["/auth/"]`). |
+| `logging` | Web ACL | Creates the logging configuration. Destination name must start with `aws-waf-logs-`; header fields are redacted (`authorization`, `cookie` by default). |
+| `associations` | Web ACL (REGIONAL only) | Map `label => ARN` of API Gateway stage, ALB or Cognito user pool. CloudFront uses `web_acl_id` in the distribution instead. |
+
+Notes:
+- In own rules (IP set, rate, byte match), `allow = true` means **ALLOW** (terminating, skips later rules). Use `count = true` for "observe only".
+- A resource can have a single Web ACL: do not associate the same resource from another module.
+- Rate rules: `limit >= 10`, `evaluation_window_sec` in `60, 120, 300, 600`.
+- See `examples/count-rate-logging-association`.
+
 ## Deployment Flow
 
 1. **Plan & Prepare**

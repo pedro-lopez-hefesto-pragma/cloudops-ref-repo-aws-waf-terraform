@@ -8,6 +8,10 @@ variable "waf_config" {
       name     = string
       priority = number
       allow    = optional(bool, false)
+      # count = true => la regla solo registra (no bloquea ni permite). Útil para calibrar antes de bloquear.
+      # En grupos administrados, 'allow = true' (histórico) o 'count = true' dejan el grupo en Count.
+      # ATENCIÓN: en reglas propias (ip_set, rate, byte match...) 'allow = true' es ALLOW y salta el resto de reglas.
+      count = optional(bool, false)
       statement = object({
         # IP Set - Se crea solo si 'addresses' tiene elementos.
         # El scope se hereda del Web ACL (waf.scope), no se define aquí.
@@ -15,10 +19,17 @@ variable "waf_config" {
           description        = optional(string, "")
           ip_address_version = optional(string, "IPV4")
           addresses          = optional(list(string), []) # CIDRs; lista vacía = no crear
+          # OPCIONAL: usar la IP de un encabezado (ej. X-Forwarded-For) cuando hay un proxy delante.
+          forwarded_ip_config = optional(object({
+            header_name       = optional(string, "X-Forwarded-For")
+            fallback_behavior = optional(string, "MATCH") # MATCH | NO_MATCH
+            position          = optional(string, "ANY")   # FIRST | LAST | ANY
+          }), null)
           }), {
-          description        = ""
-          ip_address_version = "IPV4"
-          addresses          = [] # LISTA VACÍA = no crear
+          description         = ""
+          ip_address_version  = "IPV4"
+          addresses           = [] # LISTA VACÍA = no crear
+          forwarded_ip_config = null
         })
 
         # Managed Rule Group - DEFAULT: null = no crear
@@ -60,10 +71,19 @@ variable "waf_config" {
           limit                 = number
           evaluation_window_sec = optional(number, 300)
           aggregate_key_type    = optional(string, "IP")
+          # OPCIONAL: contar por la IP de un encabezado (proxy delante). Fuerza aggregate_key_type = FORWARDED_IP.
+          forwarded_ip_config = optional(object({
+            header_name       = optional(string, "X-Forwarded-For")
+            fallback_behavior = optional(string, "MATCH") # MATCH | NO_MATCH
+          }), null)
+          # OPCIONAL: limitar solo las rutas que empiezan con alguno de estos prefijos (ej. ["/auth/"]).
+          scope_down_uri_starts_with = optional(list(string), [])
           }), {
-          limit                 = -1 # NEGATIVO = no crear
-          evaluation_window_sec = 300
-          aggregate_key_type    = "IP"
+          limit                      = -1 # NEGATIVO = no crear
+          evaluation_window_sec      = 300
+          aggregate_key_type         = "IP"
+          forwarded_ip_config        = null
+          scope_down_uri_starts_with = []
         })
 
         # Byte Match - DEFAULT: null = no crear
@@ -92,6 +112,16 @@ variable "waf_config" {
     }))
     cloudwatch_metrics_enabled = optional(bool, true)
     sampled_requests_enabled   = optional(bool, true)
+
+    # OPCIONAL: logging del Web ACL (destino con nombre aws-waf-logs-*).
+    logging = optional(object({
+      log_destination_arn = string
+      redacted_headers    = optional(list(string), ["authorization", "cookie"])
+    }), null)
+
+    # OPCIONAL: asociaciones a recursos REGIONALES. Mapa etiqueta estática => ARN del recurso.
+    # (stage de API Gateway REST, ALB, pool de Cognito). No aplica a CLOUDFRONT.
+    associations = optional(map(string), {})
   }))
 
   validation {
@@ -100,6 +130,37 @@ variable "waf_config" {
       contains(["CLOUDFRONT", "REGIONAL"], waf.scope)
     ])
     error_message = "Scope debe ser CLOUDFRONT o REGIONAL."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, waf in var.waf_config :
+      waf.scope == "REGIONAL" || length(waf.associations) == 0
+    ])
+    error_message = "'associations' solo aplica a Web ACLs REGIONAL. Para CLOUDFRONT use web_acl_id en la distribución."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : [
+        for r in waf.rules :
+        r.statement.rate_based_statement.limit < 0 || (
+          r.statement.rate_based_statement.limit >= 10 &&
+          contains([60, 120, 300, 600], r.statement.rate_based_statement.evaluation_window_sec)
+        )
+      ]
+    ]))
+    error_message = "Reglas de tasa: limit debe ser >= 10 y evaluation_window_sec uno de 60, 120, 300 o 600."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : [
+        for r in waf.rules :
+        r.statement.rate_based_statement.forwarded_ip_config == null ? true : contains(["MATCH", "NO_MATCH"], r.statement.rate_based_statement.forwarded_ip_config.fallback_behavior)
+      ]
+    ]))
+    error_message = "forwarded_ip_config.fallback_behavior debe ser MATCH o NO_MATCH."
   }
 }
 

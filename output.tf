@@ -30,3 +30,22 @@ output "regex_patterns_info" {
     }
   }
 }
+
+output "associations_info" {
+  description = "Asociaciones del Web ACL con recursos regionales (clave: <waf>/<etiqueta>)"
+  value = {
+    for key, assoc in aws_wafv2_web_acl_association.association : key => {
+      "web_acl_arn"  = assoc.web_acl_arn
+      "resource_arn" = assoc.resource_arn
+    }
+  }
+}
+
+output "logging_info" {
+  description = "Configuración de logging de los Web ACLs que la tienen habilitada"
+  value = {
+    for key, log in aws_wafv2_web_acl_logging_configuration.logging : key => {
+      "log_destination" = log.log_destination_configs
+    }
+  }
+}
