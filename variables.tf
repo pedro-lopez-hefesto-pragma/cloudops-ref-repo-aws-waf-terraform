@@ -80,7 +80,8 @@ variable "waf_config" {
             header_name       = optional(string, "X-Forwarded-For")
             fallback_behavior = optional(string, "MATCH") # MATCH | NO_MATCH
           }), null)
-          # OPCIONAL: limitar solo las rutas que empiezan con alguno de estos prefijos (ej. ["/auth/"]).
+          # OPCIONAL: valores a buscar en la ruta (ej. ["/auth/"]); limita el rate limit solo a las rutas que coinciden.
+          # El tipo de coincidencia lo define scope_down_positional_constraint (por defecto STARTS_WITH, es decir "empieza con").
           scope_down_uri_starts_with = optional(list(string), [])
           # OPCIONAL: tipo de coincidencia de los prefijos del scope-down (WAFv2 positional_constraint).
           scope_down_positional_constraint = optional(string, "STARTS_WITH")
@@ -183,6 +184,16 @@ variable "waf_config" {
       ]
     ]))
     error_message = "scope_down_positional_constraint debe ser EXACTLY, STARTS_WITH, ENDS_WITH, CONTAINS o CONTAINS_WORD."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : [
+        for r in waf.rules :
+        try(r.statement.ip_set.arn, null) == null || can(regex("^arn:aws[a-z-]*:wafv2:[a-z0-9-]+:\\d{12}:(regional|global)/ipset/", r.statement.ip_set.arn))
+      ]
+    ]))
+    error_message = "ip_set.arn debe ser un ARN válido de un IP set de WAFv2 (arn:aws:wafv2:<region>:<account>:regional|global/ipset/...)."
   }
 }
 

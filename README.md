@@ -101,7 +101,7 @@ All new inputs are optional and default to the previous behaviour, so configurat
 |---|---|---|
 | `count = true` | rule | Rule only counts (no block/allow). On managed groups it leaves the group in Count. |
 | `forwarded_ip_config` | `ip_set`, `rate_based_statement` | Evaluate the client IP from a header (e.g. `X-Forwarded-For`) when a proxy sits in front. |
-| `scope_down_uri_starts_with` | `rate_based_statement` | Rate-limit only requests whose path starts with any of the prefixes (e.g. `["/auth/"]`). |
+| `scope_down_uri_starts_with` | `rate_based_statement` | Values searched in the request path (e.g. `["/auth/"]`); only matching requests are rate-limited. The match type is set by `scope_down_positional_constraint` (default `STARTS_WITH`, i.e. path starts with the value). |
 | `logging` | Web ACL | Creates the logging configuration. Destination name must start with `aws-waf-logs-`; header fields are redacted (`authorization`, `cookie` by default). |
 | `associations` | Web ACL (REGIONAL only) | Map `label => ARN` of API Gateway stage, ALB or Cognito user pool. CloudFront uses `web_acl_id` in the distribution instead. |
 
@@ -206,7 +206,7 @@ The module supports the following statement types:
    | description | IP set description | string | no | `""` |
    | ip_address_version | IP version (IPV4 or IPV6). Must match the CIDRs in `addresses` | string | no | IPV4 |
    | addresses | List of CIDRs to include in the IP set (e.g. `["203.0.113.0/24"]`). The statement is created when this list is non-empty (or `arn` is set) | list(string) | no | `[]` |
-| arn | ARN of an external IP set to reference instead of creating one (takes precedence over `addresses`) | string | no | `null` |
+   | arn | ARN of an external IP set to reference instead of creating one (takes precedence over `addresses`) | string | no | `null` |
 
    > **Scope:** The IP set inherits its scope from the parent Web ACL (`scope` of the `waf_config` entry). You do **not** set it inside `ip_set`. Referencing an IP set whose scope differs from the Web ACL causes AWS to reject the update with `WAFInvalidParameterException: The ARN isn't valid` (field `RESOURCE_ARN`).
 
