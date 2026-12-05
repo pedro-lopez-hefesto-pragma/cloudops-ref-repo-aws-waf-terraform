@@ -59,9 +59,9 @@ resource "aws_wafv2_web_acl" "waf" {
       }
 
       statement {
-        # SOLO crear si scope NO está vacío
+        # SOLO crear si scope NO está vacío (o allow_empty = true)
         dynamic "ip_set_reference_statement" {
-          for_each = length(rule.value.statement.ip_set.addresses) > 0 ? [rule.value.statement.ip_set] : []
+          for_each = (length(rule.value.statement.ip_set.addresses) > 0 || rule.value.statement.ip_set.allow_empty) ? [rule.value.statement.ip_set] : []
           content {
             arn = aws_wafv2_ip_set.ip_set["${each.key}-${rule.value.name}"].arn
 
@@ -258,7 +258,7 @@ resource "aws_wafv2_web_acl" "waf" {
   )
 }
 
-# SOLO crear IP Sets si scope NO está vacío Y regla está habilitada
+# SOLO crear IP Sets si scope NO está vacío (o allow_empty = true) Y regla está habilitada
 resource "aws_wafv2_ip_set" "ip_set" {
   provider = aws.project
   # El ciclo de vida del IP set NO depende de rule.enabled: se crea mientras
@@ -272,7 +272,7 @@ resource "aws_wafv2_ip_set" "ip_set" {
         "scope" : waf.scope
         "rule_name" : rule.name
         "ip_set" : rule.statement.ip_set
-      } if length(rule.statement.ip_set.addresses) > 0
+      } if length(rule.statement.ip_set.addresses) > 0 || rule.statement.ip_set.allow_empty
     ]
   ]) : "${item.application}-${item.rule_name}" => item }
 
@@ -342,6 +342,26 @@ resource "aws_wafv2_web_acl_logging_configuration" "logging" {
       single_header {
         name = lower(redacted_fields.value)
       }
+    }
+  }
+
+  # OPCIONAL: redactar la query string, la ruta o el método (se agregan después de los encabezados).
+  dynamic "redacted_fields" {
+    for_each = each.value.redacted_query_string ? [1] : []
+    content {
+      query_string {}
+    }
+  }
+  dynamic "redacted_fields" {
+    for_each = each.value.redacted_uri_path ? [1] : []
+    content {
+      uri_path {}
+    }
+  }
+  dynamic "redacted_fields" {
+    for_each = each.value.redacted_method ? [1] : []
+    content {
+      method {}
     }
   }
 }

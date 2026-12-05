@@ -18,7 +18,10 @@ variable "waf_config" {
         ip_set = optional(object({
           description        = optional(string, "")
           ip_address_version = optional(string, "IPV4")
-          addresses          = optional(list(string), []) # CIDRs; lista vacía = no crear
+          addresses          = optional(list(string), []) # CIDRs; lista vacía = no crear (salvo allow_empty = true)
+          # OPCIONAL: crear y referenciar el IP set aunque 'addresses' esté vacío (se llenará después, p. ej. una lista
+          # de bloqueo que hoy no tiene entradas). Sin esto, una lista vacía no crea el IP set ni el statement.
+          allow_empty = optional(bool, false)
           # OPCIONAL: usar la IP de un encabezado (ej. X-Forwarded-For) cuando hay un proxy delante.
           forwarded_ip_config = optional(object({
             header_name       = optional(string, "X-Forwarded-For")
@@ -29,6 +32,7 @@ variable "waf_config" {
           description         = ""
           ip_address_version  = "IPV4"
           addresses           = [] # LISTA VACÍA = no crear
+          allow_empty         = false
           forwarded_ip_config = null
         })
 
@@ -117,6 +121,10 @@ variable "waf_config" {
     logging = optional(object({
       log_destination_arn = string
       redacted_headers    = optional(list(string), ["authorization", "cookie"])
+      # OPCIONAL: redactar además partes de la petición (no se loguean). Se agregan después de los encabezados.
+      redacted_query_string = optional(bool, false)
+      redacted_uri_path     = optional(bool, false)
+      redacted_method       = optional(bool, false)
     }), null)
 
     # OPCIONAL: asociaciones a recursos REGIONALES. Mapa etiqueta estática => ARN del recurso.
@@ -151,6 +159,24 @@ variable "waf_config" {
       ]
     ]))
     error_message = "Reglas de tasa: limit debe ser >= 10 y evaluation_window_sec uno de 60, 120, 300 o 600."
+  }
+
+  # allow_empty crea el statement de IP set: no puede combinarse con otro tipo de statement en la misma regla.
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : [
+        for r in waf.rules :
+        !r.statement.ip_set.allow_empty ? true : (
+          (r.statement.managed_rule_group_statement.rule_name != "" ? 1 : 0) +
+          (length(r.statement.sqli_match_statement.text_transformations) > 0 ? 1 : 0) +
+          (length(r.statement.geo_match_statement.country_codes) > 0 ? 1 : 0) +
+          (r.statement.rate_based_statement.limit > 0 ? 1 : 0) +
+          (r.statement.byte_match_statement != null ? 1 : 0) +
+          (r.statement.regex_pattern != null ? 1 : 0)
+        ) == 0
+      ]
+    ]))
+    error_message = "ip_set.allow_empty = true no puede combinarse con otro tipo de statement en la misma regla (una regla tiene un solo statement)."
   }
 
   validation {

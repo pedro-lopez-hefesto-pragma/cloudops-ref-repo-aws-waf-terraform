@@ -111,6 +111,18 @@ Notes:
 - Rate rules: `limit >= 10`, `evaluation_window_sec` in `60, 120, 300, 600`.
 - See `examples/count-rate-logging-association`.
 
+## New options (v1.4.0 - backward compatible)
+
+All new inputs are optional and default to the previous behaviour, so configurations written for v1.1.x produce no plan diff.
+
+| Option | Where | Purpose |
+|---|---|---|
+| `allow_empty = true` | `ip_set` | Creates the IP set and its reference statement even when `addresses` is empty (e.g. a block list that is filled later). Without it, an empty list creates nothing, as before. It cannot be combined with another statement type in the same rule. |
+| `redacted_query_string`, `redacted_uri_path`, `redacted_method` | `logging` | Redact those request parts in the WAF logs, in addition to the redacted headers. All default to `false`. |
+
+Notes:
+- Redacted headers keep their order and are emitted first; the new redacted fields are appended after them.
+
 ## Deployment Flow
 
 1. **Plan & Prepare**
@@ -191,7 +203,8 @@ The module supports the following statement types:
    |-------|-------------|------|----------|---------|
    | description | IP set description | string | no | `""` |
    | ip_address_version | IP version (IPV4 or IPV6). Must match the CIDRs in `addresses` | string | no | IPV4 |
-   | addresses | List of CIDRs to include in the IP set (e.g. `["203.0.113.0/24"]`). The statement is only created when this list is non-empty | list(string) | no | `[]` |
+   | addresses | List of CIDRs to include in the IP set (e.g. `["203.0.113.0/24"]`). The statement is only created when this list is non-empty (unless `allow_empty = true`) | list(string) | no | `[]` |
+   | allow_empty | Create the IP set and the statement even if `addresses` is empty | bool | no | `false` |
 
    > **Scope:** The IP set inherits its scope from the parent Web ACL (`scope` of the `waf_config` entry). You do **not** set it inside `ip_set`. Referencing an IP set whose scope differs from the Web ACL causes AWS to reject the update with `WAFInvalidParameterException: The ARN isn't valid` (field `RESOURCE_ARN`).
 
