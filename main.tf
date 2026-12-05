@@ -61,9 +61,10 @@ resource "aws_wafv2_web_acl" "waf" {
       statement {
         # SOLO crear si scope NO está vacío
         dynamic "ip_set_reference_statement" {
-          for_each = length(rule.value.statement.ip_set.addresses) > 0 ? [rule.value.statement.ip_set] : []
+          for_each = (length(rule.value.statement.ip_set.addresses) > 0 || rule.value.statement.ip_set.arn != null) ? [rule.value.statement.ip_set] : []
           content {
-            arn = aws_wafv2_ip_set.ip_set["${each.key}-${rule.value.name}"].arn
+            # Si 'arn' viene informado se referencia un IP set externo (no se crea ninguno).
+            arn = ip_set_reference_statement.value.arn != null ? ip_set_reference_statement.value.arn : aws_wafv2_ip_set.ip_set["${each.key}-${rule.value.name}"].arn
 
             # OPCIONAL: evaluar la IP del encabezado (ej. X-Forwarded-For) cuando hay un proxy delante.
             dynamic "ip_set_forwarded_ip_config" {
@@ -160,7 +161,7 @@ resource "aws_wafv2_web_acl" "waf" {
                 dynamic "byte_match_statement" {
                   for_each = length(scope_down_statement.value) == 1 ? [scope_down_statement.value[0]] : []
                   content {
-                    positional_constraint = "STARTS_WITH"
+                    positional_constraint = rate_based_statement.value.scope_down_positional_constraint
                     search_string         = byte_match_statement.value
                     field_to_match {
                       uri_path {}
@@ -179,7 +180,7 @@ resource "aws_wafv2_web_acl" "waf" {
                       for_each = scope_down_statement.value
                       content {
                         byte_match_statement {
-                          positional_constraint = "STARTS_WITH"
+                          positional_constraint = rate_based_statement.value.scope_down_positional_constraint
                           search_string         = statement.value
                           field_to_match {
                             uri_path {}
@@ -254,7 +255,8 @@ resource "aws_wafv2_web_acl" "waf" {
 
   tags = merge(
     { name = join("-", [var.client, var.project, var.environment, "waf", each.key]) },
-    { application = each.key }
+    { application = each.key },
+    each.value.additional_tags
   )
 }
 
@@ -272,7 +274,7 @@ resource "aws_wafv2_ip_set" "ip_set" {
         "scope" : waf.scope
         "rule_name" : rule.name
         "ip_set" : rule.statement.ip_set
-      } if length(rule.statement.ip_set.addresses) > 0
+      } if length(rule.statement.ip_set.addresses) > 0 && rule.statement.ip_set.arn == null
     ]
   ]) : "${item.application}-${item.rule_name}" => item }
 
@@ -342,6 +344,20 @@ resource "aws_wafv2_web_acl_logging_configuration" "logging" {
       single_header {
         name = lower(redacted_fields.value)
       }
+    }
+  }
+
+  dynamic "redacted_fields" {
+    for_each = each.value.redact_query_string ? [1] : []
+    content {
+      query_string {}
+    }
+  }
+
+  dynamic "redacted_fields" {
+    for_each = each.value.redact_uri_path ? [1] : []
+    content {
+      uri_path {}
     }
   }
 }
