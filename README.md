@@ -117,7 +117,7 @@ All new inputs are optional; defaults keep the previous behaviour (no plan diff,
 
 | Option | Where | Purpose |
 |---|---|---|
-| `arn` | `ip_set` | ARN of an **external** IP set. When set, the rule references it (with `forwarded_ip_config` if defined) and the module creates no IP set. Takes precedence over `addresses`. Scope must match the Web ACL. Default `null`. |
+| `arn` | `ip_set` | ARN of an **external** IP set. When set, the rule references it (with `forwarded_ip_config` if defined) and the module creates no IP set. Takes precedence over `addresses`. Scope must match the Web ACL. Validated: must match `arn:aws*:wafv2:<region>:<12-digit account>:regional|global/ipset/...`. Default `null`. |
 | `redact_query_string` | `logging` | Adds a `query_string` redacted field to the logging configuration. Default `false`. |
 | `redact_uri_path` | `logging` | Adds a `uri_path` redacted field to the logging configuration. Default `false`. |
 | `scope_down_positional_constraint` | `rate_based_statement` | Match type for `scope_down_uri_starts_with`: `EXACTLY`, `STARTS_WITH`, `ENDS_WITH`, `CONTAINS`, `CONTAINS_WORD`. Default `STARTS_WITH`. |
@@ -206,7 +206,7 @@ The module supports the following statement types:
    | description | IP set description | string | no | `""` |
    | ip_address_version | IP version (IPV4 or IPV6). Must match the CIDRs in `addresses` | string | no | IPV4 |
    | addresses | List of CIDRs to include in the IP set (e.g. `["203.0.113.0/24"]`). The statement is created when this list is non-empty (or `arn` is set) | list(string) | no | `[]` |
-   | arn | ARN of an external IP set to reference instead of creating one (takes precedence over `addresses`) | string | no | `null` |
+   | arn | ARN of an external IP set to reference instead of creating one (takes precedence over `addresses`); the ARN format is validated | string | no | `null` |
 
    > **Scope:** The IP set inherits its scope from the parent Web ACL (`scope` of the `waf_config` entry). You do **not** set it inside `ip_set`. Referencing an IP set whose scope differs from the Web ACL causes AWS to reject the update with `WAFInvalidParameterException: The ARN isn't valid` (field `RESOURCE_ARN`).
 
