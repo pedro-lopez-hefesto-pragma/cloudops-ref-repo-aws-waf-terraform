@@ -195,6 +195,499 @@ resource "aws_wafv2_web_acl" "waf" {
                 }
               }
             }
+
+            # OPCIONAL: scope-down genérico (no se combina con scope_down_uri_starts_with: se valida).
+            dynamic "scope_down_statement" {
+              for_each = rate_based_statement.value.scope_down_statement != null ? [rate_based_statement.value.scope_down_statement] : []
+              iterator = sd
+              content {
+                dynamic "byte_match_statement" {
+                  for_each = sd.value.byte_match_statement != null ? [sd.value.byte_match_statement] : []
+                  iterator = bm10
+                  content {
+                    positional_constraint = bm10.value.positional_constraint
+                    search_string         = bm10.value.search_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = bm10.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = bm10.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = bm10.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = bm10.value.field_to_match.single_header != null ? [bm10.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in bm10.value.text_transformations : { priority = i, type = t }]
+                      iterator = tt10
+                      content {
+                        priority = tt10.value.priority
+                        type     = tt10.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "regex_match_statement" {
+                  for_each = sd.value.regex_match_statement != null ? [sd.value.regex_match_statement] : []
+                  iterator = rm10
+                  content {
+                    regex_string = rm10.value.regex_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = rm10.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = rm10.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = rm10.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = rm10.value.field_to_match.single_header != null ? [rm10.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in rm10.value.text_transformations : { priority = i, type = t }]
+                      iterator = rt10
+                      content {
+                        priority = rt10.value.priority
+                        type     = rt10.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "not_statement" {
+                  for_each = sd.value.not_statement != null ? [sd.value.not_statement] : []
+                  iterator = nt10
+                  content {
+                    statement {
+                      dynamic "byte_match_statement" {
+                        for_each = nt10.value.statement.byte_match_statement != null ? [nt10.value.statement.byte_match_statement] : []
+                        iterator = bm11
+                        content {
+                          positional_constraint = bm11.value.positional_constraint
+                          search_string         = bm11.value.search_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = bm11.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = bm11.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = bm11.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = bm11.value.field_to_match.single_header != null ? [bm11.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in bm11.value.text_transformations : { priority = i, type = t }]
+                            iterator = tt11
+                            content {
+                              priority = tt11.value.priority
+                              type     = tt11.value.type
+                            }
+                          }
+                        }
+                      }
+
+                      dynamic "regex_match_statement" {
+                        for_each = nt10.value.statement.regex_match_statement != null ? [nt10.value.statement.regex_match_statement] : []
+                        iterator = rm11
+                        content {
+                          regex_string = rm11.value.regex_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = rm11.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = rm11.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = rm11.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = rm11.value.field_to_match.single_header != null ? [rm11.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in rm11.value.text_transformations : { priority = i, type = t }]
+                            iterator = rt11
+                            content {
+                              priority = rt11.value.priority
+                              type     = rt11.value.type
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+
+                dynamic "and_statement" {
+                  for_each = sd.value.and_statement != null ? [sd.value.and_statement] : []
+                  iterator = and10
+                  content {
+                    dynamic "statement" {
+                      for_each = and10.value.statements
+                      iterator = chand10
+                      content {
+                        dynamic "byte_match_statement" {
+                          for_each = chand10.value.byte_match_statement != null ? [chand10.value.byte_match_statement] : []
+                          iterator = bm11
+                          content {
+                            positional_constraint = bm11.value.positional_constraint
+                            search_string         = bm11.value.search_string
+                            field_to_match {
+                              dynamic "method" {
+                                for_each = bm11.value.field_to_match.method ? [1] : []
+                                content {}
+                              }
+                              dynamic "uri_path" {
+                                for_each = bm11.value.field_to_match.uri_path ? [1] : []
+                                content {}
+                              }
+                              dynamic "query_string" {
+                                for_each = bm11.value.field_to_match.query_string ? [1] : []
+                                content {}
+                              }
+                              dynamic "single_header" {
+                                for_each = bm11.value.field_to_match.single_header != null ? [bm11.value.field_to_match.single_header] : []
+                                content {
+                                  name = single_header.value
+                                }
+                              }
+                            }
+                            dynamic "text_transformation" {
+                              for_each = [for i, t in bm11.value.text_transformations : { priority = i, type = t }]
+                              iterator = tt11
+                              content {
+                                priority = tt11.value.priority
+                                type     = tt11.value.type
+                              }
+                            }
+                          }
+                        }
+
+                        dynamic "regex_match_statement" {
+                          for_each = chand10.value.regex_match_statement != null ? [chand10.value.regex_match_statement] : []
+                          iterator = rm11
+                          content {
+                            regex_string = rm11.value.regex_string
+                            field_to_match {
+                              dynamic "method" {
+                                for_each = rm11.value.field_to_match.method ? [1] : []
+                                content {}
+                              }
+                              dynamic "uri_path" {
+                                for_each = rm11.value.field_to_match.uri_path ? [1] : []
+                                content {}
+                              }
+                              dynamic "query_string" {
+                                for_each = rm11.value.field_to_match.query_string ? [1] : []
+                                content {}
+                              }
+                              dynamic "single_header" {
+                                for_each = rm11.value.field_to_match.single_header != null ? [rm11.value.field_to_match.single_header] : []
+                                content {
+                                  name = single_header.value
+                                }
+                              }
+                            }
+                            dynamic "text_transformation" {
+                              for_each = [for i, t in rm11.value.text_transformations : { priority = i, type = t }]
+                              iterator = rt11
+                              content {
+                                priority = rt11.value.priority
+                                type     = rt11.value.type
+                              }
+                            }
+                          }
+                        }
+
+                        dynamic "not_statement" {
+                          for_each = chand10.value.not_statement != null ? [chand10.value.not_statement] : []
+                          iterator = nt11
+                          content {
+                            statement {
+                              dynamic "byte_match_statement" {
+                                for_each = nt11.value.statement.byte_match_statement != null ? [nt11.value.statement.byte_match_statement] : []
+                                iterator = bm12
+                                content {
+                                  positional_constraint = bm12.value.positional_constraint
+                                  search_string         = bm12.value.search_string
+                                  field_to_match {
+                                    dynamic "method" {
+                                      for_each = bm12.value.field_to_match.method ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "uri_path" {
+                                      for_each = bm12.value.field_to_match.uri_path ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "query_string" {
+                                      for_each = bm12.value.field_to_match.query_string ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "single_header" {
+                                      for_each = bm12.value.field_to_match.single_header != null ? [bm12.value.field_to_match.single_header] : []
+                                      content {
+                                        name = single_header.value
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = [for i, t in bm12.value.text_transformations : { priority = i, type = t }]
+                                    iterator = tt12
+                                    content {
+                                      priority = tt12.value.priority
+                                      type     = tt12.value.type
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_match_statement" {
+                                for_each = nt11.value.statement.regex_match_statement != null ? [nt11.value.statement.regex_match_statement] : []
+                                iterator = rm12
+                                content {
+                                  regex_string = rm12.value.regex_string
+                                  field_to_match {
+                                    dynamic "method" {
+                                      for_each = rm12.value.field_to_match.method ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "uri_path" {
+                                      for_each = rm12.value.field_to_match.uri_path ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "query_string" {
+                                      for_each = rm12.value.field_to_match.query_string ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "single_header" {
+                                      for_each = rm12.value.field_to_match.single_header != null ? [rm12.value.field_to_match.single_header] : []
+                                      content {
+                                        name = single_header.value
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = [for i, t in rm12.value.text_transformations : { priority = i, type = t }]
+                                    iterator = rt12
+                                    content {
+                                      priority = rt12.value.priority
+                                      type     = rt12.value.type
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+
+                dynamic "or_statement" {
+                  for_each = sd.value.or_statement != null ? [sd.value.or_statement] : []
+                  iterator = or10
+                  content {
+                    dynamic "statement" {
+                      for_each = or10.value.statements
+                      iterator = chor10
+                      content {
+                        dynamic "byte_match_statement" {
+                          for_each = chor10.value.byte_match_statement != null ? [chor10.value.byte_match_statement] : []
+                          iterator = bm11
+                          content {
+                            positional_constraint = bm11.value.positional_constraint
+                            search_string         = bm11.value.search_string
+                            field_to_match {
+                              dynamic "method" {
+                                for_each = bm11.value.field_to_match.method ? [1] : []
+                                content {}
+                              }
+                              dynamic "uri_path" {
+                                for_each = bm11.value.field_to_match.uri_path ? [1] : []
+                                content {}
+                              }
+                              dynamic "query_string" {
+                                for_each = bm11.value.field_to_match.query_string ? [1] : []
+                                content {}
+                              }
+                              dynamic "single_header" {
+                                for_each = bm11.value.field_to_match.single_header != null ? [bm11.value.field_to_match.single_header] : []
+                                content {
+                                  name = single_header.value
+                                }
+                              }
+                            }
+                            dynamic "text_transformation" {
+                              for_each = [for i, t in bm11.value.text_transformations : { priority = i, type = t }]
+                              iterator = tt11
+                              content {
+                                priority = tt11.value.priority
+                                type     = tt11.value.type
+                              }
+                            }
+                          }
+                        }
+
+                        dynamic "regex_match_statement" {
+                          for_each = chor10.value.regex_match_statement != null ? [chor10.value.regex_match_statement] : []
+                          iterator = rm11
+                          content {
+                            regex_string = rm11.value.regex_string
+                            field_to_match {
+                              dynamic "method" {
+                                for_each = rm11.value.field_to_match.method ? [1] : []
+                                content {}
+                              }
+                              dynamic "uri_path" {
+                                for_each = rm11.value.field_to_match.uri_path ? [1] : []
+                                content {}
+                              }
+                              dynamic "query_string" {
+                                for_each = rm11.value.field_to_match.query_string ? [1] : []
+                                content {}
+                              }
+                              dynamic "single_header" {
+                                for_each = rm11.value.field_to_match.single_header != null ? [rm11.value.field_to_match.single_header] : []
+                                content {
+                                  name = single_header.value
+                                }
+                              }
+                            }
+                            dynamic "text_transformation" {
+                              for_each = [for i, t in rm11.value.text_transformations : { priority = i, type = t }]
+                              iterator = rt11
+                              content {
+                                priority = rt11.value.priority
+                                type     = rt11.value.type
+                              }
+                            }
+                          }
+                        }
+
+                        dynamic "not_statement" {
+                          for_each = chor10.value.not_statement != null ? [chor10.value.not_statement] : []
+                          iterator = nt11
+                          content {
+                            statement {
+                              dynamic "byte_match_statement" {
+                                for_each = nt11.value.statement.byte_match_statement != null ? [nt11.value.statement.byte_match_statement] : []
+                                iterator = bm12
+                                content {
+                                  positional_constraint = bm12.value.positional_constraint
+                                  search_string         = bm12.value.search_string
+                                  field_to_match {
+                                    dynamic "method" {
+                                      for_each = bm12.value.field_to_match.method ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "uri_path" {
+                                      for_each = bm12.value.field_to_match.uri_path ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "query_string" {
+                                      for_each = bm12.value.field_to_match.query_string ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "single_header" {
+                                      for_each = bm12.value.field_to_match.single_header != null ? [bm12.value.field_to_match.single_header] : []
+                                      content {
+                                        name = single_header.value
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = [for i, t in bm12.value.text_transformations : { priority = i, type = t }]
+                                    iterator = tt12
+                                    content {
+                                      priority = tt12.value.priority
+                                      type     = tt12.value.type
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_match_statement" {
+                                for_each = nt11.value.statement.regex_match_statement != null ? [nt11.value.statement.regex_match_statement] : []
+                                iterator = rm12
+                                content {
+                                  regex_string = rm12.value.regex_string
+                                  field_to_match {
+                                    dynamic "method" {
+                                      for_each = rm12.value.field_to_match.method ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "uri_path" {
+                                      for_each = rm12.value.field_to_match.uri_path ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "query_string" {
+                                      for_each = rm12.value.field_to_match.query_string ? [1] : []
+                                      content {}
+                                    }
+                                    dynamic "single_header" {
+                                      for_each = rm12.value.field_to_match.single_header != null ? [rm12.value.field_to_match.single_header] : []
+                                      content {
+                                        name = single_header.value
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = [for i, t in rm12.value.text_transformations : { priority = i, type = t }]
+                                    iterator = rt12
+                                    content {
+                                      priority = rt12.value.priority
+                                      type     = rt12.value.type
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
 
@@ -204,8 +697,23 @@ resource "aws_wafv2_web_acl" "waf" {
           content {
             positional_constraint = byte_match_statement.value.positional_constraint
             field_to_match {
-              single_header {
-                name = byte_match_statement.value.field_to_match.single_header
+              dynamic "method" {
+                for_each = byte_match_statement.value.field_to_match.method ? [1] : []
+                content {}
+              }
+              dynamic "uri_path" {
+                for_each = byte_match_statement.value.field_to_match.uri_path ? [1] : []
+                content {}
+              }
+              dynamic "query_string" {
+                for_each = byte_match_statement.value.field_to_match.query_string ? [1] : []
+                content {}
+              }
+              dynamic "single_header" {
+                for_each = byte_match_statement.value.field_to_match.single_header != null ? [byte_match_statement.value.field_to_match.single_header] : []
+                content {
+                  name = single_header.value
+                }
               }
             }
             search_string = byte_match_statement.value.search_string
@@ -236,6 +744,456 @@ resource "aws_wafv2_web_acl" "waf" {
             }
           }
         }
+
+        # NUEVOS: regex_match inline y statements lógicos (and / or / not). Se crean solo si están definidos.
+        dynamic "regex_match_statement" {
+          for_each = rule.value.statement.regex_match_statement != null ? [rule.value.statement.regex_match_statement] : []
+          iterator = rm0
+          content {
+            regex_string = rm0.value.regex_string
+            field_to_match {
+              dynamic "method" {
+                for_each = rm0.value.field_to_match.method ? [1] : []
+                content {}
+              }
+              dynamic "uri_path" {
+                for_each = rm0.value.field_to_match.uri_path ? [1] : []
+                content {}
+              }
+              dynamic "query_string" {
+                for_each = rm0.value.field_to_match.query_string ? [1] : []
+                content {}
+              }
+              dynamic "single_header" {
+                for_each = rm0.value.field_to_match.single_header != null ? [rm0.value.field_to_match.single_header] : []
+                content {
+                  name = single_header.value
+                }
+              }
+            }
+            dynamic "text_transformation" {
+              for_each = [for i, t in rm0.value.text_transformations : { priority = i, type = t }]
+              iterator = rt0
+              content {
+                priority = rt0.value.priority
+                type     = rt0.value.type
+              }
+            }
+          }
+        }
+
+        dynamic "not_statement" {
+          for_each = rule.value.statement.not_statement != null ? [rule.value.statement.not_statement] : []
+          iterator = nt0
+          content {
+            statement {
+              dynamic "byte_match_statement" {
+                for_each = nt0.value.statement.byte_match_statement != null ? [nt0.value.statement.byte_match_statement] : []
+                iterator = bm1
+                content {
+                  positional_constraint = bm1.value.positional_constraint
+                  search_string         = bm1.value.search_string
+                  field_to_match {
+                    dynamic "method" {
+                      for_each = bm1.value.field_to_match.method ? [1] : []
+                      content {}
+                    }
+                    dynamic "uri_path" {
+                      for_each = bm1.value.field_to_match.uri_path ? [1] : []
+                      content {}
+                    }
+                    dynamic "query_string" {
+                      for_each = bm1.value.field_to_match.query_string ? [1] : []
+                      content {}
+                    }
+                    dynamic "single_header" {
+                      for_each = bm1.value.field_to_match.single_header != null ? [bm1.value.field_to_match.single_header] : []
+                      content {
+                        name = single_header.value
+                      }
+                    }
+                  }
+                  dynamic "text_transformation" {
+                    for_each = [for i, t in bm1.value.text_transformations : { priority = i, type = t }]
+                    iterator = tt1
+                    content {
+                      priority = tt1.value.priority
+                      type     = tt1.value.type
+                    }
+                  }
+                }
+              }
+
+              dynamic "regex_match_statement" {
+                for_each = nt0.value.statement.regex_match_statement != null ? [nt0.value.statement.regex_match_statement] : []
+                iterator = rm1
+                content {
+                  regex_string = rm1.value.regex_string
+                  field_to_match {
+                    dynamic "method" {
+                      for_each = rm1.value.field_to_match.method ? [1] : []
+                      content {}
+                    }
+                    dynamic "uri_path" {
+                      for_each = rm1.value.field_to_match.uri_path ? [1] : []
+                      content {}
+                    }
+                    dynamic "query_string" {
+                      for_each = rm1.value.field_to_match.query_string ? [1] : []
+                      content {}
+                    }
+                    dynamic "single_header" {
+                      for_each = rm1.value.field_to_match.single_header != null ? [rm1.value.field_to_match.single_header] : []
+                      content {
+                        name = single_header.value
+                      }
+                    }
+                  }
+                  dynamic "text_transformation" {
+                    for_each = [for i, t in rm1.value.text_transformations : { priority = i, type = t }]
+                    iterator = rt1
+                    content {
+                      priority = rt1.value.priority
+                      type     = rt1.value.type
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        dynamic "and_statement" {
+          for_each = rule.value.statement.and_statement != null ? [rule.value.statement.and_statement] : []
+          iterator = and0
+          content {
+            dynamic "statement" {
+              for_each = and0.value.statements
+              iterator = chand0
+              content {
+                dynamic "byte_match_statement" {
+                  for_each = chand0.value.byte_match_statement != null ? [chand0.value.byte_match_statement] : []
+                  iterator = bm1
+                  content {
+                    positional_constraint = bm1.value.positional_constraint
+                    search_string         = bm1.value.search_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = bm1.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = bm1.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = bm1.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = bm1.value.field_to_match.single_header != null ? [bm1.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in bm1.value.text_transformations : { priority = i, type = t }]
+                      iterator = tt1
+                      content {
+                        priority = tt1.value.priority
+                        type     = tt1.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "regex_match_statement" {
+                  for_each = chand0.value.regex_match_statement != null ? [chand0.value.regex_match_statement] : []
+                  iterator = rm1
+                  content {
+                    regex_string = rm1.value.regex_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = rm1.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = rm1.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = rm1.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = rm1.value.field_to_match.single_header != null ? [rm1.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in rm1.value.text_transformations : { priority = i, type = t }]
+                      iterator = rt1
+                      content {
+                        priority = rt1.value.priority
+                        type     = rt1.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "not_statement" {
+                  for_each = chand0.value.not_statement != null ? [chand0.value.not_statement] : []
+                  iterator = nt1
+                  content {
+                    statement {
+                      dynamic "byte_match_statement" {
+                        for_each = nt1.value.statement.byte_match_statement != null ? [nt1.value.statement.byte_match_statement] : []
+                        iterator = bm2
+                        content {
+                          positional_constraint = bm2.value.positional_constraint
+                          search_string         = bm2.value.search_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = bm2.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = bm2.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = bm2.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = bm2.value.field_to_match.single_header != null ? [bm2.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in bm2.value.text_transformations : { priority = i, type = t }]
+                            iterator = tt2
+                            content {
+                              priority = tt2.value.priority
+                              type     = tt2.value.type
+                            }
+                          }
+                        }
+                      }
+
+                      dynamic "regex_match_statement" {
+                        for_each = nt1.value.statement.regex_match_statement != null ? [nt1.value.statement.regex_match_statement] : []
+                        iterator = rm2
+                        content {
+                          regex_string = rm2.value.regex_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = rm2.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = rm2.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = rm2.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = rm2.value.field_to_match.single_header != null ? [rm2.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in rm2.value.text_transformations : { priority = i, type = t }]
+                            iterator = rt2
+                            content {
+                              priority = rt2.value.priority
+                              type     = rt2.value.type
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        dynamic "or_statement" {
+          for_each = rule.value.statement.or_statement != null ? [rule.value.statement.or_statement] : []
+          iterator = or0
+          content {
+            dynamic "statement" {
+              for_each = or0.value.statements
+              iterator = chor0
+              content {
+                dynamic "byte_match_statement" {
+                  for_each = chor0.value.byte_match_statement != null ? [chor0.value.byte_match_statement] : []
+                  iterator = bm1
+                  content {
+                    positional_constraint = bm1.value.positional_constraint
+                    search_string         = bm1.value.search_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = bm1.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = bm1.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = bm1.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = bm1.value.field_to_match.single_header != null ? [bm1.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in bm1.value.text_transformations : { priority = i, type = t }]
+                      iterator = tt1
+                      content {
+                        priority = tt1.value.priority
+                        type     = tt1.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "regex_match_statement" {
+                  for_each = chor0.value.regex_match_statement != null ? [chor0.value.regex_match_statement] : []
+                  iterator = rm1
+                  content {
+                    regex_string = rm1.value.regex_string
+                    field_to_match {
+                      dynamic "method" {
+                        for_each = rm1.value.field_to_match.method ? [1] : []
+                        content {}
+                      }
+                      dynamic "uri_path" {
+                        for_each = rm1.value.field_to_match.uri_path ? [1] : []
+                        content {}
+                      }
+                      dynamic "query_string" {
+                        for_each = rm1.value.field_to_match.query_string ? [1] : []
+                        content {}
+                      }
+                      dynamic "single_header" {
+                        for_each = rm1.value.field_to_match.single_header != null ? [rm1.value.field_to_match.single_header] : []
+                        content {
+                          name = single_header.value
+                        }
+                      }
+                    }
+                    dynamic "text_transformation" {
+                      for_each = [for i, t in rm1.value.text_transformations : { priority = i, type = t }]
+                      iterator = rt1
+                      content {
+                        priority = rt1.value.priority
+                        type     = rt1.value.type
+                      }
+                    }
+                  }
+                }
+
+                dynamic "not_statement" {
+                  for_each = chor0.value.not_statement != null ? [chor0.value.not_statement] : []
+                  iterator = nt1
+                  content {
+                    statement {
+                      dynamic "byte_match_statement" {
+                        for_each = nt1.value.statement.byte_match_statement != null ? [nt1.value.statement.byte_match_statement] : []
+                        iterator = bm2
+                        content {
+                          positional_constraint = bm2.value.positional_constraint
+                          search_string         = bm2.value.search_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = bm2.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = bm2.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = bm2.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = bm2.value.field_to_match.single_header != null ? [bm2.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in bm2.value.text_transformations : { priority = i, type = t }]
+                            iterator = tt2
+                            content {
+                              priority = tt2.value.priority
+                              type     = tt2.value.type
+                            }
+                          }
+                        }
+                      }
+
+                      dynamic "regex_match_statement" {
+                        for_each = nt1.value.statement.regex_match_statement != null ? [nt1.value.statement.regex_match_statement] : []
+                        iterator = rm2
+                        content {
+                          regex_string = rm2.value.regex_string
+                          field_to_match {
+                            dynamic "method" {
+                              for_each = rm2.value.field_to_match.method ? [1] : []
+                              content {}
+                            }
+                            dynamic "uri_path" {
+                              for_each = rm2.value.field_to_match.uri_path ? [1] : []
+                              content {}
+                            }
+                            dynamic "query_string" {
+                              for_each = rm2.value.field_to_match.query_string ? [1] : []
+                              content {}
+                            }
+                            dynamic "single_header" {
+                              for_each = rm2.value.field_to_match.single_header != null ? [rm2.value.field_to_match.single_header] : []
+                              content {
+                                name = single_header.value
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = [for i, t in rm2.value.text_transformations : { priority = i, type = t }]
+                            iterator = rt2
+                            content {
+                              priority = rt2.value.priority
+                              type     = rt2.value.type
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
 
       visibility_config {
@@ -256,6 +1214,14 @@ resource "aws_wafv2_web_acl" "waf" {
     { name = join("-", [var.client, var.project, var.environment, "waf", each.key]) },
     { application = each.key }
   )
+
+  # Las combinaciones inválidas de statements (ver locals.tf) se rechazan en lugar de descartarse en silencio.
+  lifecycle {
+    precondition {
+      condition     = length(local.waf_statement_errors) == 0
+      error_message = "Statements inválidos en waf_config:\n${join("\n", local.waf_statement_errors)}"
+    }
+  }
 }
 
 # SOLO crear IP Sets si scope NO está vacío Y regla está habilitada

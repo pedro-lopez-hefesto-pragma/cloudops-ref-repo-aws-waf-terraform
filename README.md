@@ -111,6 +111,39 @@ Notes:
 - Rate rules: `limit >= 10`, `evaluation_window_sec` in `60, 120, 300, 600`.
 - See `examples/count-rate-logging-association`.
 
+## New options (v1.3.0 - backward compatible)
+
+All new inputs are optional and default to the previous behaviour, so configurations written for v1.1.x produce no plan diff.
+
+| Option | Where | Purpose |
+|---|---|---|
+| `regex_match_statement` | rule `statement` | Inline regex match (`regex_string`, `field_to_match`, `text_transformations`) without creating a Regex Pattern Set. |
+| `and_statement`, `or_statement` | rule `statement` | `statements` list (at least 2). Each child is a `byte_match_statement`, a `regex_match_statement` or a `not_statement` of one of them. |
+| `not_statement` | rule `statement` | Negates one `byte_match_statement` or `regex_match_statement`. |
+| `scope_down_statement` | `rate_based_statement` | Same statements as above (`byte_match`, `regex_match`, `not`, `and`, `or`) to limit what the rate rule counts. Cannot be combined with `scope_down_uri_starts_with`, and needs `limit > 0`. |
+| `field_to_match` of `byte_match_statement` | rule `statement` | Besides `single_header`, now accepts `method`, `uri_path` or `query_string` (`true`). |
+
+`field_to_match` (byte match and regex match) must define exactly one of `single_header`, `method`, `uri_path`, `query_string`.
+
+Notes:
+- A rule has a single statement: `regex_match_statement`, `and_statement`, `or_statement` and `not_statement` cannot be combined with another statement type in the same rule.
+- Nesting is limited to two logical levels (`and`/`or` containing `not`), which is the limit the provider accepts inside a rate-based `scope_down_statement`.
+- Invalid combinations are rejected with a precondition on the Web ACL (`locals.tf`) instead of being dropped silently.
+- `text_transformations` of the new statements default to `["NONE"]`; priorities follow the list order starting at 0.
+
+Example:
+
+```hcl
+statement = {
+  and_statement = {
+    statements = [
+      { byte_match_statement = { positional_constraint = "STARTS_WITH", search_string = "/api", field_to_match = { uri_path = true } } },
+      { not_statement = { statement = { regex_match_statement = { regex_string = "^Mozilla", field_to_match = { single_header = "user-agent" } } } } },
+    ]
+  }
+}
+```
+
 ## Deployment Flow
 
 1. **Plan & Prepare**

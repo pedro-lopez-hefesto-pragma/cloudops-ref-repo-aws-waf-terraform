@@ -78,19 +78,120 @@ variable "waf_config" {
           }), null)
           # OPCIONAL: limitar solo las rutas que empiezan con alguno de estos prefijos (ej. ["/auth/"]).
           scope_down_uri_starts_with = optional(list(string), [])
+          # OPCIONAL: scope-down genérico (byte_match, regex_match, not, and, or). No se combina con scope_down_uri_starts_with.
+          # Anidamiento: and/or de byte_match/regex_match/not, y not de hoja (2 niveles lógicos, el límite del provider en scope_down).
+          scope_down_statement = optional(object({
+            byte_match_statement = optional(object({
+              positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+            regex_match_statement = optional(object({
+              regex_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+            not_statement = optional(object({ statement = object({
+              byte_match_statement = optional(object({
+                positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+              regex_match_statement = optional(object({
+                regex_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+            }) }))
+            and_statement = optional(object({ statements = list(object({
+              byte_match_statement = optional(object({
+                positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+              regex_match_statement = optional(object({
+                regex_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+              not_statement = optional(object({ statement = object({
+                byte_match_statement = optional(object({
+                  positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+                  field_to_match = object({
+                    method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                    single_header = optional(string)
+                  })
+                }))
+                regex_match_statement = optional(object({
+                  regex_string = string, text_transformations = optional(list(string), ["NONE"])
+                  field_to_match = object({
+                    method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                    single_header = optional(string)
+                  })
+                }))
+              }) }))
+            })) }))
+            or_statement = optional(object({ statements = list(object({
+              byte_match_statement = optional(object({
+                positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+              regex_match_statement = optional(object({
+                regex_string = string, text_transformations = optional(list(string), ["NONE"])
+                field_to_match = object({
+                  method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                  single_header = optional(string)
+                })
+              }))
+              not_statement = optional(object({ statement = object({
+                byte_match_statement = optional(object({
+                  positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+                  field_to_match = object({
+                    method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                    single_header = optional(string)
+                  })
+                }))
+                regex_match_statement = optional(object({
+                  regex_string = string, text_transformations = optional(list(string), ["NONE"])
+                  field_to_match = object({
+                    method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                    single_header = optional(string)
+                  })
+                }))
+              }) }))
+            })) }))
+          }))
           }), {
           limit                      = -1 # NEGATIVO = no crear
           evaluation_window_sec      = 300
           aggregate_key_type         = "IP"
           forwarded_ip_config        = null
           scope_down_uri_starts_with = []
+          scope_down_statement       = null
         })
 
         # Byte Match - DEFAULT: null = no crear
+        # field_to_match: definir EXACTAMENTE uno de single_header, method, uri_path, query_string.
         byte_match_statement = optional(object({
           positional_constraint = string
           field_to_match = object({
-            single_header = string
+            method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+            single_header = optional(string)
           })
           search_string        = string
           text_transformations = list(string)
@@ -106,6 +207,99 @@ variable "waf_config" {
             uri_path = true
           })
         })) # NULL completo = no crear
+
+        # NUEVOS (opcionales, default null = no crear). Una regla tiene UN solo statement: si se usa alguno de estos,
+        # el resto de los tipos de statement de la regla debe quedar sin definir (se valida con una precondition del ACL).
+        # Regex inline (sin crear un Regex Pattern Set).
+        regex_match_statement = optional(object({
+          regex_string = string, text_transformations = optional(list(string), ["NONE"])
+          field_to_match = object({
+            method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+            single_header = optional(string)
+          })
+        }))
+        # Lógicos. 'and'/'or' exigen al menos 2 statements; cada hijo es byte_match, regex_match o not de uno de ellos
+        # (2 niveles lógicos, dentro del límite del provider). 'not' envuelve un byte_match o un regex_match.
+        and_statement = optional(object({ statements = list(object({
+          byte_match_statement = optional(object({
+            positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+          regex_match_statement = optional(object({
+            regex_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+          not_statement = optional(object({ statement = object({
+            byte_match_statement = optional(object({
+              positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+            regex_match_statement = optional(object({
+              regex_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+          }) }))
+        })) }))
+        or_statement = optional(object({ statements = list(object({
+          byte_match_statement = optional(object({
+            positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+          regex_match_statement = optional(object({
+            regex_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+          not_statement = optional(object({ statement = object({
+            byte_match_statement = optional(object({
+              positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+            regex_match_statement = optional(object({
+              regex_string = string, text_transformations = optional(list(string), ["NONE"])
+              field_to_match = object({
+                method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+                single_header = optional(string)
+              })
+            }))
+          }) }))
+        })) }))
+        not_statement = optional(object({ statement = object({
+          byte_match_statement = optional(object({
+            positional_constraint = string, search_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+          regex_match_statement = optional(object({
+            regex_string = string, text_transformations = optional(list(string), ["NONE"])
+            field_to_match = object({
+              method        = optional(bool, false), uri_path = optional(bool, false), query_string = optional(bool, false),
+              single_header = optional(string)
+            })
+          }))
+        }) }))
       })
       cloudwatch_metrics_enabled = optional(bool, true)
       sampled_requests_enabled   = optional(bool, true)
