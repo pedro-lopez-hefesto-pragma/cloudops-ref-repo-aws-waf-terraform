@@ -111,6 +111,20 @@ Notes:
 - Rate rules: `limit >= 10`, `evaluation_window_sec` in `60, 120, 300, 600`.
 - See `examples/count-rate-logging-association`.
 
+## New options (v1.2.0 - backward compatible)
+
+All new inputs are optional and default to the previous behaviour, so configurations written for v1.1.x produce no plan diff. They make it possible to adopt resources that already exist with other names, without recreating them.
+
+| Option | Where | Purpose |
+|---|---|---|
+| `name_override` | Web ACL, `ip_set`, `regex_pattern` | Physical name of the resource. Default: the module naming (`<client>-<project>-<env>-waf-<key>`, `...-ip-set-<rule>`, `...-pattern-<rule>`). Letters, digits, `_` and `-` (1 to 128). |
+| `metric_name` | Web ACL, rule | CloudWatch metric name. Default: the module naming (`...-waf-log-<key>`, `...-rule-log-<rule>`). Also accepts `#`, `:`, `.` and `/` (1 to 128). Useful to keep the metric name that existing alarms use. |
+| `tags` | Web ACL, `ip_set` | Extra tags, merged with the ones the module sets. The keys `name` and `application` are reserved: the module rejects them instead of dropping them silently. |
+
+Notes:
+- When `name_override` is set, the `name` tag of that resource uses the same value.
+- Changing the name of an existing resource makes AWS replace it; these options are meant for new resources or for adopting (importing) an existing one under its current name.
+
 ## Deployment Flow
 
 1. **Plan & Prepare**

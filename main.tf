@@ -1,7 +1,7 @@
 resource "aws_wafv2_web_acl" "waf" {
   provider    = aws.project
   for_each    = var.waf_config
-  name        = join("-", [var.client, var.project, var.environment, "waf", each.key])
+  name        = each.value.name_override != null ? each.value.name_override : join("-", [var.client, var.project, var.environment, "waf", each.key])
   description = each.value.description
   scope       = each.value.scope
 
@@ -240,7 +240,7 @@ resource "aws_wafv2_web_acl" "waf" {
 
       visibility_config {
         cloudwatch_metrics_enabled = rule.value.cloudwatch_metrics_enabled
-        metric_name                = join("-", [var.client, var.project, var.environment, "rule", "log", rule.value.name])
+        metric_name                = rule.value.metric_name != null ? rule.value.metric_name : join("-", [var.client, var.project, var.environment, "rule", "log", rule.value.name])
         sampled_requests_enabled   = rule.value.sampled_requests_enabled
       }
     }
@@ -248,12 +248,13 @@ resource "aws_wafv2_web_acl" "waf" {
 
   visibility_config {
     cloudwatch_metrics_enabled = each.value.cloudwatch_metrics_enabled
-    metric_name                = join("-", [var.client, var.project, var.environment, "waf", "log", each.key])
+    metric_name                = each.value.metric_name != null ? each.value.metric_name : join("-", [var.client, var.project, var.environment, "waf", "log", each.key])
     sampled_requests_enabled   = each.value.sampled_requests_enabled
   }
 
   tags = merge(
-    { name = join("-", [var.client, var.project, var.environment, "waf", each.key]) },
+    each.value.tags,
+    { name = each.value.name_override != null ? each.value.name_override : join("-", [var.client, var.project, var.environment, "waf", each.key]) },
     { application = each.key }
   )
 }
@@ -276,14 +277,15 @@ resource "aws_wafv2_ip_set" "ip_set" {
     ]
   ]) : "${item.application}-${item.rule_name}" => item }
 
-  name               = join("-", [var.client, var.project, var.environment, "ip", "set", each.value.rule_name])
+  name               = each.value.ip_set.name_override != null ? each.value.ip_set.name_override : join("-", [var.client, var.project, var.environment, "ip", "set", each.value.rule_name])
   description        = each.value.ip_set.description
   scope              = each.value.scope
   ip_address_version = each.value.ip_set.ip_address_version
   addresses          = each.value.ip_set.addresses
 
   tags = merge(
-    { name = join("-", [var.client, var.project, var.environment, "ip", "set", each.value.rule_name]) },
+    each.value.ip_set.tags,
+    { name = each.value.ip_set.name_override != null ? each.value.ip_set.name_override : join("-", [var.client, var.project, var.environment, "ip", "set", each.value.rule_name]) },
     { application = each.value.application }
   )
 
@@ -304,12 +306,13 @@ resource "aws_wafv2_regex_pattern_set" "regex_pattern" {
         "scope" : waf.scope
         "rule_name" : rule.name
         "regex_strings" : rule.statement.regex_pattern.regex_strings
+        "name_override" : rule.statement.regex_pattern.name_override
       } if rule.statement.regex_pattern != null &&
       rule.enabled == true
     ]
   ]) : "${item.application}-${item.rule_name}" => item }
 
-  name  = join("-", [var.client, var.project, var.environment, "pattern", each.value.rule_name])
+  name  = each.value.name_override != null ? each.value.name_override : join("-", [var.client, var.project, var.environment, "pattern", each.value.rule_name])
   scope = each.value.scope
 
   dynamic "regular_expression" {
@@ -320,7 +323,7 @@ resource "aws_wafv2_regex_pattern_set" "regex_pattern" {
   }
 
   tags = merge(
-    { name = join("-", [var.client, var.project, var.environment, "pattern", each.value.rule_name]) },
+    { name = each.value.name_override != null ? each.value.name_override : join("-", [var.client, var.project, var.environment, "pattern", each.value.rule_name]) },
     { application = each.value.application }
   )
 }

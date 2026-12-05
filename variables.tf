@@ -3,6 +3,13 @@ variable "waf_config" {
     scope         = string
     description   = string
     default_allow = bool
+    # OPCIONAL: nombre físico del Web ACL. Default (null) = <client>-<project>-<env>-waf-<clave>.
+    # Útil para adoptar un Web ACL existente sin renombrarlo.
+    name_override = optional(string)
+    # OPCIONAL: metric_name del ACL. Default (null) = <client>-<project>-<env>-waf-log-<clave>.
+    metric_name = optional(string)
+    # OPCIONAL: tags adicionales del ACL. No pueden usar las claves 'name' ni 'application' (las fija el módulo).
+    tags = optional(map(string), {})
     rules = list(object({
       enabled  = optional(bool, false) # DEFAULT: false
       name     = string
@@ -12,6 +19,9 @@ variable "waf_config" {
       # En grupos administrados, 'allow = true' (histórico) o 'count = true' dejan el grupo en Count.
       # ATENCIÓN: en reglas propias (ip_set, rate, byte match...) 'allow = true' es ALLOW y salta el resto de reglas.
       count = optional(bool, false)
+      # OPCIONAL: metric_name de la regla. Default (null) = <client>-<project>-<env>-rule-log-<nombre de la regla>.
+      # Útil para conservar el nombre de métrica de las alarmas de CloudWatch al adoptar un ACL existente.
+      metric_name = optional(string)
       statement = object({
         # IP Set - Se crea solo si 'addresses' tiene elementos.
         # El scope se hereda del Web ACL (waf.scope), no se define aquí.
@@ -19,6 +29,10 @@ variable "waf_config" {
           description        = optional(string, "")
           ip_address_version = optional(string, "IPV4")
           addresses          = optional(list(string), []) # CIDRs; lista vacía = no crear
+          # OPCIONAL: nombre físico del IP set. Default (null) = <client>-<project>-<env>-ip-set-<nombre de la regla>.
+          name_override = optional(string)
+          # OPCIONAL: tags adicionales del IP set. No pueden usar las claves 'name' ni 'application'.
+          tags = optional(map(string), {})
           # OPCIONAL: usar la IP de un encabezado (ej. X-Forwarded-For) cuando hay un proxy delante.
           forwarded_ip_config = optional(object({
             header_name       = optional(string, "X-Forwarded-For")
@@ -29,6 +43,8 @@ variable "waf_config" {
           description         = ""
           ip_address_version  = "IPV4"
           addresses           = [] # LISTA VACÍA = no crear
+          name_override       = null
+          tags                = {}
           forwarded_ip_config = null
         })
 
@@ -100,6 +116,8 @@ variable "waf_config" {
         regex_pattern = optional(object({
           regex_strings        = list(string)
           text_transformations = list(string)
+          # OPCIONAL: nombre físico del Regex Pattern Set. Default (null) = <client>-<project>-<env>-pattern-<nombre de la regla>.
+          name_override = optional(string)
           field_to_match = optional(object({
             uri_path = bool
             }), {
@@ -151,6 +169,35 @@ variable "waf_config" {
       ]
     ]))
     error_message = "Reglas de tasa: limit debe ser >= 10 y evaluation_window_sec uno de 60, 120, 300 o 600."
+  }
+
+  # Nombres y metric_name opcionales: formatos que acepta AWS WAFv2.
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : concat(
+        [waf.name_override == null ? true : can(regex("^[0-9A-Za-z_-]{1,128}$", waf.name_override))],
+        [waf.metric_name == null ? true : can(regex("^[0-9A-Za-z_#:./-]{1,128}$", waf.metric_name))],
+        [
+          for r in waf.rules : concat(
+            [r.metric_name == null ? true : can(regex("^[0-9A-Za-z_#:./-]{1,128}$", r.metric_name))],
+            [r.statement.ip_set.name_override == null ? true : can(regex("^[0-9A-Za-z_-]{1,128}$", r.statement.ip_set.name_override))],
+            [r.statement.regex_pattern == null ? true : (r.statement.regex_pattern.name_override == null ? true : can(regex("^[0-9A-Za-z_-]{1,128}$", r.statement.regex_pattern.name_override)))]
+          )
+        ]
+      )
+    ]))
+    error_message = "name_override (ACL, ip_set, regex_pattern) solo admite letras, números, '_' y '-' (1 a 128); metric_name (ACL y regla) admite además '#', ':', '.' y '/' (1 a 128)."
+  }
+
+  # Las claves 'name' y 'application' las fija el módulo: rechazar colisiones en vez de descartarlas en silencio.
+  validation {
+    condition = alltrue(flatten([
+      for k, waf in var.waf_config : concat(
+        [length(setintersection(keys(waf.tags), ["name", "application"])) == 0],
+        [for r in waf.rules : length(setintersection(keys(r.statement.ip_set.tags), ["name", "application"])) == 0]
+      )
+    ]))
+    error_message = "'tags' del ACL y del ip_set no pueden usar las claves reservadas 'name' ni 'application' (las define el módulo)."
   }
 
   validation {
